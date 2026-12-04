@@ -58,6 +58,8 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.25}
 .quick h3{font-size:20px}
 .quick p{margin:2px 0 0;color:var(--muted);font-size:14px}
 .quick button{flex:none;white-space:nowrap}
+.tsel{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font-size:14px}
+.tsel select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:40px}
 .world{margin-bottom:14px}
 .world header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
 .world h2{font-size:22px}
@@ -255,7 +257,7 @@ button.tgl[aria-pressed=true]{background:#3a3214;color:var(--accent);box-shadow:
   </div>
   <div class="quick">
     <div class="panel"><div><h3>換和弦練習</h3><p id="hDrill">選一個調和一組進行，練到換和弦不用想。可以用吉他彈。</p></div><button type="button" class="primary" id="drillBtn">開始練</button></div>
-    <div class="panel"><div><h3>60 秒衝刺</h3><p id="hBlitz">G 調六個和弦混合出題，看 60 秒能答對幾題。</p></div><button type="button" class="primary" id="blitzBtn">開始</button></div>
+    <div class="panel"><div><h3>限時衝刺</h3><p id="hBlitz">G 調六個和弦連續換，看時間內能換對幾次。</p><label class="tsel">時間<select id="blitzSec"><option value="30">30 秒</option><option value="45">45 秒</option><option value="60">1 分鐘</option><option value="90">1 分半</option><option value="120">2 分鐘</option><option value="180">3 分鐘</option><option value="300">5 分鐘</option></select></label></div><button type="button" class="primary" id="blitzBtn">開始</button></div>
     <div class="panel"><div><h3>錯題本</h3><p id="hMis">答錯過的和弦會存在這裡，答對就消掉。</p></div><button type="button" id="misBtn">複習</button></div>
   </div>
   <div id="worlds"></div>
@@ -460,7 +462,8 @@ const HOW={build:'在亮起來的三條弦上各點一格。點錯的格子再�
 const KEY='triad-quest-v1';
 let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
 if(!S||typeof S!=='object')S={};
-S=Object.assign({xp:0,stars:{},best:{},days:{},ach:{},blitz:0,mis:{},fixed:0,sound:true,pairs:{},drillN:0,dset:null,mon:{on:false,fx:false,vol:0.8},micDev:''},S);
+S=Object.assign({xp:0,stars:{},best:{},days:{},ach:{},blitz:0,blitzBest:{},blitzSec:60,mis:{},fixed:0,sound:true,pairs:{},drillN:0,dset:null,mon:{on:false,fx:false,vol:0.8},micDev:''},S);
+if(typeof S.blitz==='number'&&S.blitz>0&&!Object.keys(S.blitzBest).length)S.blitzBest={60:S.blitz};
 if(S.ver!==2){S.stars={};S.best={};S.mis={};delete S.ach.ear;S.ver=2;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -471,7 +474,7 @@ function worldOpen(w){return w===0||WORLDS[w-1].levels.some(x=>S.stars[x.id]>0);
 function unlocked(l){if(!worldOpen(l.w))return false;if(l.li===0||l.free)return true;return S.stars[WORLDS[l.w].levels[l.li-1].id]>0;}
 const ACH=[['first','第一關','完成任何一關'],['star3','三顆星','任一關拿到三星'],['combo10','十連擊','一次連續答對 10 題'],['fast','閃電手','2 秒內換好一個和弦'],
  ['name10','眼明手快','認和弦關卡 10 題全對'],['lead','走位大師','進行關卡每一步都是最近的'],['d3','三天不間斷','連續練習 3 天'],['d7','一週不間斷','連續練習 7 天'],
- ['blitz20','衝刺 20','60 秒內答對 20 題'],['allmap','地圖全亮','每一關都至少一顆星'],['fix10','錯題剋星','在錯題本答對 10 題'],['lv5','Lv.5','玩家等級到 5'],['drill100','換和弦 100 次','在換和弦練習裡換對 100 次']];
+ ['blitz20','衝刺 20','1 分鐘的衝刺裡換對 20 次'],['allmap','地圖全亮','每一關都至少一顆星'],['fix10','錯題剋星','在錯題本答對 10 題'],['lv5','Lv.5','玩家等級到 5'],['drill100','換和弦 100 次','在換和弦練習裡換對 100 次']];
 function award(id){if(S.ach[id])return;S.ach[id]=dayKey();save();const a=ACH.find(x=>x[0]===id);toast('解鎖成就：<b>'+a[1]+'</b>　'+a[2]);}
 
 /* ---------- 聲音 ---------- */
@@ -528,14 +531,14 @@ let G=null,raf=0;
 function show(id){['home','play','result','drill'].forEach(x=>$(x).classList.toggle('hidden',x!==id));window.scrollTo(0,0);}
 function startLevel(L,mode){
   G={L:L,mode:mode||'level',qi:0,total:L&&L.type==='name'?10:L?8:10,score:0,combo:0,maxCombo:0,correct:0,partials:0,wrongAtt:0,hints:0,times:[],miss:[],q:null,locked:false,played:[],lastKey:''};
-  if(G.mode==='blitz'){G.total=Infinity;G.endAt=0;G.pool=KG;G.sets=blitzSets();}
+  if(G.mode==='blitz'){G.total=Infinity;G.endAt=0;G.sec=S.blitzSec||60;G.pool=KG;G.sets=blitzSets();}
   else if(L){G.pool=L.pool||L.prog;G.sets=L.sets;}
   if(G.mode!=='mis'){const first=L&&L.prog?L.prog[0]:pick(G.pool),sk0=pick(G.sets),c=parse(first);G.prev={c:c,f:startF(c,sk0),sk:sk0};G.played.push(G.prev);
     if(G.mode==='level'){G.seq=[];let cur=first;for(let i=0;i<G.total;i++){const nx=L.prog?L.prog[(i+1)%L.prog.length]:pick(G.pool.filter(x=>x!==cur));G.seq.push(nx);cur=nx;}G.seqSk=mkSets(G.sets,G.total,sk0);}}
-  const title=G.mode==='blitz'?'60 秒衝刺':G.mode==='mis'?'錯題本':L.id+'　'+L.name;
+  const title=G.mode==='blitz'?fmtSec(G.sec)+'衝刺':G.mode==='mis'?'錯題本':L.id+'　'+L.name;
   $('pTitle').textContent=title;$('pSub').textContent=G.mode==='blitz'?'G 調連續換和弦，能換對幾次就幾次':G.mode==='mis'?'答對的題目會從錯題本消掉':WORLDS[L.w].name+' · '+TYPEN[L.type];
   $('pScore').textContent='0';$('fb').className='fb';$('fb').textContent='';setMsg('','');renderPips();renderCombo();show('play');
-  if(G.mode==='blitz')G.endAt=performance.now()+60000;
+  if(G.mode==='blitz')G.endAt=performance.now()+G.sec*1000;
   nextQ();cancelAnimationFrame(raf);raf=requestAnimationFrame(tickTimer);}
 /* 兩組弦混合時，每題隨機選一組，但至少換兩次 */
 function mkSets(sets,n,first){if(sets.length<2)return new Array(n).fill(sets[0]);let r,sw;do{r=[];sw=0;let cur=first;for(let i=0;i<n;i++){if(Math.random()<0.5){cur=cur===sets[0]?sets[1]:sets[0];sw++;}r.push(cur);}}while(sw<2);return r;}
@@ -545,8 +548,9 @@ function chainQ(name,sk,type,prev){const c=parse(name),ni=nearInfo(c,sk,prev);
   return {type:'lead',c:c,sk:sk,prev:prev,best:ni.best,near:ni.near,cross:ni.cross,nearBass:[...new Set(ni.near.map(v=>mod(OPEN[SETS[sk][0]]+v.f[0])))],sel:{},tries:0};}
 function genQ(){
   if(G.mode==='mis')return genMis();
-  if(G.mode==='blitz'){const nx=pick(KG.filter(x=>x!==G.prev.c.name)),sk=pick(G.sets);return chainQ(nx,sk,Math.random()<0.75?'lead':'name',G.prev);}
+  if(G.mode==='blitz'){const nx=pick(KG.filter(x=>x!==G.prev.c.name)),sk=pick(G.sets);return chainQ(nx,sk,'lead',G.prev);}
   return chainQ(G.seq[G.qi],G.seqSk[G.qi],G.L.type,G.prev);}
+function fmtSec(t){return t<60?t+' 秒':t===90?'1 分半':(t/60)+' 分鐘';}
 function blitzSets(){return S.stars['3-1']>0?['321','432']:['321'];}
 function genMis(){const keys=Object.keys(S.mis).filter(k=>S.mis[k]>0&&k.startsWith('l|'));
   if(!keys.length){const c=parse('G');return chainQ('C','321','lead',{c:c,f:startF(c,'321'),sk:'321'});}
@@ -569,7 +573,8 @@ function nextQ(){
   renderSeq();renderOpts();renderBoard();renderPips();}
 function renderSeq(){const box=$('seq');if(!G.seq){box.classList.add('hidden');return;}box.classList.remove('hidden');const mix=G.sets.length>1;
   const tag=sk=>mix?' <small>'+SETW[sk]+'</small>':'';
-  box.innerHTML='<span class="done">'+G.played[0].c.name+tag(G.played[0].sk)+'</span>'+G.seq.map((n,i)=>'<span class="'+(i<G.qi?'done':i===G.qi?'cur':'')+'">'+n+tag(G.seqSk[i])+'</span>').join('');}
+  const hide=G.q&&G.q.type==='name',lab=(n,i)=>hide&&(i>G.qi||(i===G.qi&&!G.q.shown))?'?':n;
+  box.innerHTML='<span class="done">'+G.played[0].c.name+tag(G.played[0].sk)+'</span>'+G.seq.map((n,i)=>'<span class="'+(i<G.qi?'done':i===G.qi?'cur':'')+'">'+lab(n,i)+tag(G.seqSk[i])+'</span>').join('');}
 function renderOpts(){const q=G.q,box=$('opts');box.innerHTML='';
   if(q.type==='name')q.opts.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<kbd>'+(i+1)+'</kbd>'+n;b.dataset.v=n;b.addEventListener('click',()=>answer(n,b));box.appendChild(b);});}
 function renderBoard(){const q=G.q;if(!q){$('board').innerHTML='';return;}
@@ -582,7 +587,7 @@ function renderBoard(){const q=G.q;if(!q){$('board').innerHTML='';return;}
     if(q.done==='ok'){cls='ok';t=l;}else if(q.bad&&!l)cls='no';
     marks.push({s:s,f:f,cls:cls,t:t,col:q.done==='ok'?degCol(l):null,keep:q.done==='ok'&&!q.cross&&q.prev&&SETS[q.prev.sk].indexOf(s)>=0&&q.prev.f[SETS[q.prev.sk].indexOf(s)]===f});});}
   $('board').innerHTML=boardSVG({vertical:isVertical(),active:set,marks:marks,click:(q.type==='build'||q.type==='lead')&&!G.locked,aria:'指板：在'+SETN[q.sk]+'上點選'});}
-function renderPips(){const box=$('pips');if(G.mode==='blitz'){box.innerHTML='<span class="muted" style="font-size:14px">已答對 <b class="mono" style="color:var(--ink)">'+G.correct+'</b> 題</span>';return;}
+function renderPips(){const box=$('pips');if(G.mode==='blitz'){box.innerHTML='<span class="muted" style="font-size:14px">已換對 <b class="mono" style="color:var(--ink)">'+G.correct+'</b> 次</span>';return;}
   let h='';for(let i=0;i<G.total;i++){const r=G.res&&G.res[i];h+='<i class="'+(r||(i===G.qi?'cur':''))+'"></i>';}box.innerHTML=h;}
 function mult(){return Math.min(3,1+0.5*Math.floor(G.combo/3));}
 function renderCombo(){const el=$('combo');el.querySelector('.n').textContent=G.combo;el.querySelector('small').textContent='連擊 ×'+mult();el.classList.toggle('hot',G.combo>=3);}
@@ -591,7 +596,7 @@ function flash(t,cls){const f=$('fb');f.textContent=t;f.className='fb '+cls;void
 function mark(r){G.res=G.res||[];G.res[G.qi]=r;}
 
 function tickTimer(){if(!G||G.done||$('play').classList.contains('hidden'))return;const bar=$('tBar');let r;
-  if(G.mode==='blitz'){r=(G.endAt-performance.now())/60000;if(r<=0){bar.style.width='0%';finish();return;}}
+  if(G.mode==='blitz'){r=(G.endAt-performance.now())/(G.sec*1000);if(r<=0){bar.style.width='0%';finish();return;}}
   else if(G.q&&!G.locked){r=1-(performance.now()-G.q.t0)/(2*Tq(G.q.type)*1000);}else{raf=requestAnimationFrame(tickTimer);return;}
   r=Math.max(0,Math.min(1,r));bar.style.width=(r*100)+'%';bar.className=r>0.5?'':r>0.2?'mid':'low';raf=requestAnimationFrame(tickTimer);}
 
@@ -615,7 +620,7 @@ function checkSel(){const q=G.q,set=SETS[q.sk],f=set.map(s=>q.sel[s]),ps=f.map((
 function answerFor(q){let vs=voicings(q.c,q.sk);if(q.near){return q.near[0].f;}
   if(q.inv>=0)vs=vs.filter(v=>v.inv===q.inv);const sel=Object.values(q.sel),ctr=sel.length?sel.reduce((a,b)=>a+b,0)/sel.length:6;
   vs.sort((a,b)=>Math.abs(a.lo+1.5-ctr)-Math.abs(b.lo+1.5-ctr));return vs[0].f;}
-function answer(v,btn){const q=G.q;if(G.locked||q.type!=='name')return;G.locked=true;
+function answer(v,btn){const q=G.q;if(G.locked||q.type!=='name')return;G.locked=true;q.shown=true;$('pChord').textContent=q.c.name;renderSeq();
   const right=v===q.c.name,moved=q.cross?'':'，從 '+q.prev.c.name+' 只要移動 '+dist(q.v.f,q.prev.f)+' 格';
   each('#opts button',b=>{if(b.dataset.v===q.c.name)b.classList.add('right');});
   G.prev={c:q.c,f:q.v.f,sk:q.sk};G.played.push(G.prev);
@@ -653,7 +658,7 @@ function finish(){if(!G||G.done)return;G.done=true;cancelAnimationFrame(raf);
     if(c===G.total&&G.wrongAtt===0&&G.hints===0&&G.partials===0&&avg<=Tq(L.type))stars=3;}
   const xp=Math.round(G.score/10);S.xp+=xp;
   let isBest=false,best;
-  if(G.mode==='blitz'){isBest=G.correct>S.blitz;if(isBest)S.blitz=G.correct;best=S.blitz;if(G.correct>=20)award('blitz20');}
+  if(G.mode==='blitz'){const ob=S.blitzBest[G.sec]||0;isBest=G.correct>ob;if(isBest)S.blitzBest[G.sec]=G.correct;best=S.blitzBest[G.sec]||0;S.blitz=Math.max(S.blitz||0,G.correct);if(G.correct>=20&&G.sec<=60)award('blitz20');}
   else if(G.mode==='level'){isBest=G.score>(S.best[id]||0);if(isBest)S.best[id]=G.score;best=S.best[id];if(stars>(S.stars[id]||0))S.stars[id]=stars;}
   save();
   award('first');if(stars===3)award('star3');
@@ -667,9 +672,9 @@ function finish(){if(!G||G.done)return;G.done=true;cancelAnimationFrame(raf);
   [...st.children].forEach((sp,i)=>{sp.className='';setTimeout(()=>{sp.className='in'+(i<stars?' on':'');},250+i*300);});
   if(G.mode==='level'&&stars)setTimeout(()=>fanfare(stars),250+stars*300);
   if(stars===3)setTimeout(confetti,1100);
-  $('rScore').textContent=G.mode==='blitz'?G.correct+' 題':G.score+' 分';
+  $('rScore').textContent=G.mode==='blitz'?G.correct+' 次':G.score+' 分';
   const rb=$('rBest');rb.className='rbest'+(isBest&&(G.score>0||G.correct>0)?' new':'');
-  rb.textContent=G.mode==='mis'?'剩下 '+Object.keys(S.mis).length+' 題在錯題本':isBest&&(G.score>0||G.correct>0)?'新紀錄！':'最佳紀錄：'+(G.mode==='blitz'?best+' 題':best+' 分');
+  rb.textContent=G.mode==='mis'?'剩下 '+Object.keys(S.mis).length+' 題在錯題本':isBest&&(G.score>0||G.correct>0)?'新紀錄！':'最佳紀錄：'+(G.mode==='blitz'?best+' 次（'+fmtSec(G.sec)+'）':best+' 分');
   const answered=G.mode==='blitz'?G.correct+G.miss.length:G.total;
   $('rAcc').textContent=G.correct+'/'+answered;$('rAvg').textContent=avg.toFixed(1);$('rCombo').textContent=G.maxCombo;$('rXp').textContent='+'+xp;
   let tip='';
@@ -696,7 +701,7 @@ function renderHome(){
   const sk=streak(),today=S.days[dayKey()]||0;$('hStreak').textContent=sk;$('hFlame').textContent=sk;$('hFlame').classList.toggle('on',today>0);
   $('hToday').textContent=today;const p=Math.min(1,today/30),C=2*Math.PI*22;
   $('hRing').innerHTML='<circle cx="27" cy="27" r="22" fill="none" stroke="var(--panel2)" stroke-width="7"/><circle cx="27" cy="27" r="22" fill="none" stroke="'+(p>=1?'var(--good)':'var(--accent)')+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(C*p)+' '+C+'" transform="rotate(-90 27 27)"/>';
-  const bOk=S.stars['1-1']>0;$('blitzBtn').disabled=!bOk;$('hBlitz').textContent=bOk?'G 調六個和弦連續換，最佳紀錄 '+S.blitz+' 題。':'先通過 1-1 就能玩。G 調六個和弦連續換，看 60 秒能換對幾次。';
+  const bOk=S.stars['1-1']>0;$('blitzBtn').disabled=!bOk;const bs=S.blitzSec||60,bb=S.blitzBest[bs]||0;$('blitzSec').value=String(bs);$('hBlitz').textContent=bOk?'G 調六個和弦連續換，'+fmtSec(bs)+'最佳紀錄 '+bb+' 次。':'先通過 1-1 就能玩。G 調六個和弦連續換，看時間內能換對幾次。';
   const ds=dSet();$('hDrill').textContent=S.drillN?'已經換對 '+S.drillN+' 次。上次練 '+ds.key+' 調'+(ds.prog==='pair'&&ds.pair?'：'+DK[ds.key][ds.pair[0]-1]+' ↔ '+DK[ds.key][ds.pair[1]-1]:'：'+(DP[+ds.prog]||DP[0])[0])+'。':'選一個調和一組進行，練到換和弦不用想。可以用吉他彈。';
   const mc=Object.keys(S.mis).length;$('misBtn').disabled=!mc;$('hMis').textContent=mc?'有 '+mc+' 種題目答錯過，答對就從這裡消掉。':'目前沒有錯題。答錯的題目會自動存進來。';
   let next=ALL.find(l=>unlocked(l)&&!(S.stars[l.id]>0));
@@ -926,9 +931,10 @@ $('rNext').addEventListener('click',()=>{const nx=ALL[ALL.indexOf(G.L)+1];if(nx)
 $('rHome').addEventListener('click',()=>{renderHome();show('home');});
 $('rListen').addEventListener('click',listen);
 $('blitzBtn').addEventListener('click',()=>startLevel(null,'blitz'));
+$('blitzSec').addEventListener('change',e=>{S.blitzSec=+e.target.value||60;save();renderHome();});
 $('misBtn').addEventListener('click',()=>startLevel(null,'mis'));
 $('soundBtn').addEventListener('click',()=>{S.sound=!S.sound;save();renderHome();});
-let resetArm=0;$('resetBtn').addEventListener('click',function(){if(Date.now()-resetArm<4000){S={ver:2,xp:0,stars:{},best:{},days:{},ach:{},blitz:0,mis:{},fixed:0,sound:S.sound,pairs:{},drillN:0,dset:S.dset,mon:S.mon,micDev:S.micDev};save();renderHome();this.textContent='已清除';resetArm=0;setTimeout(()=>{this.textContent='清除所有進度';},2000);}
+let resetArm=0;$('resetBtn').addEventListener('click',function(){if(Date.now()-resetArm<4000){S={ver:2,xp:0,stars:{},best:{},days:{},ach:{},blitz:0,blitzBest:{},blitzSec:S.blitzSec||60,mis:{},fixed:0,sound:S.sound,pairs:{},drillN:0,dset:S.dset,mon:S.mon,micDev:S.micDev};save();renderHome();this.textContent='已清除';resetArm=0;setTimeout(()=>{this.textContent='清除所有進度';},2000);}
   else{resetArm=Date.now();this.textContent='再按一次確認清除';setTimeout(()=>{if(Date.now()-resetArm>=3900)this.textContent='清除所有進度';},4000);}});
 document.addEventListener('keydown',e=>{if($('play').classList.contains('hidden')||!G||!G.q)return;const n=+e.key;if(n>=1&&n<=4){const b=document.querySelectorAll('#opts button')[n-1];if(b&&!b.disabled)b.click();}});
 let rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(G&&!$('play').classList.contains('hidden'))renderBoard();if(D&&!$('drill').classList.contains('hidden'))dRender();},120);});
