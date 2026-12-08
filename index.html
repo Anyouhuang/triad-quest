@@ -53,7 +53,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.25}
 .ring{width:54px;height:54px;flex:none}
 .flame{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#3b1f17;color:#ff8a4c;font-weight:900;font-size:22px;flex:none}
 .flame.on{background:#ff6a2b;color:#fff;box-shadow:0 0 18px #ff6a2b88}
-.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:18px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:18px}
 .quick .panel{display:flex;gap:14px;align-items:center;justify-content:space-between}
 .quick h3{font-size:20px}
 .quick p{margin:2px 0 0;color:var(--muted);font-size:14px}
@@ -110,6 +110,23 @@ details.panel summary{cursor:pointer;font-weight:700;font-family:var(--display);
 .opts button .dg{font-size:.6em;vertical-align:.25em}
 .opts button.right .dg,.opts button.wrong .dg{color:inherit;border-color:currentColor;background:transparent}
 .tools .tsel{margin-top:0}
+.ttabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tinfo{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.6}
+.tinfo b{color:var(--ink)}
+.tstrip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tmini{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 4px;text-align:center;color:var(--ink);min-height:0;font-weight:500}
+.tmini.cur{border-color:var(--accent);box-shadow:0 0 0 3px #ffb54733}
+.tmini svg{display:block;width:118px;height:auto}
+.tmini .cap{display:block;font-size:13px;font-family:var(--mono);margin-top:2px}
+.tmini .cap .dg{font-size:.85em}
+@media (max-width:520px){.tmini svg{width:88px}.tmini{padding:4px 4px 3px}}
+.tmove{margin-top:12px}
+.tmove .sum{margin:0 0 10px;font-size:15px}
+.tmove table{width:100%;border-collapse:collapse;font-size:14px}
+.tmove th,.tmove td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.tmove th{color:var(--muted);font-weight:500;font-size:13px}
+.tmove td.same{color:var(--accent);font-weight:700}
+.tmove .note{margin:10px 0 0;color:var(--muted);font-size:13px}
 .dgo{font-weight:inherit}
 .dgo small{font-size:1em;font-family:var(--body)}
 .pc .dgo small{font-size:.45em;color:var(--muted)}
@@ -268,6 +285,7 @@ button.tgl[aria-pressed=true]{background:#3a3214;color:var(--accent);box-shadow:
     <div class="panel stat"><svg class="ring" viewBox="0 0 54 54" id="hRing" aria-hidden="true"></svg><div><span class="big" id="hToday">0</span><small>今天答對 / 30</small></div></div>
   </div>
   <div class="quick">
+    <div class="panel"><div><h3>教學模式</h3><p>看每個級數離上一個和弦最近的按法，跟著真實敬拜歌的和弦進行一步一步走，12 個調都可以換。</p></div><button type="button" class="primary" id="teachBtn">開始看</button></div>
     <div class="panel"><div><h3>換和弦練習</h3><p id="hDrill">選一個調和一組進行，練到換和弦不用想。可以用吉他彈。</p></div><button type="button" class="primary" id="drillBtn">開始練</button></div>
     <div class="panel"><div><h3>限時衝刺</h3><p id="hBlitz">G 調六個和弦連續換，看時間內能換對幾次。</p><label class="tsel">時間<select id="blitzSec"><option value="30">30 秒</option><option value="45">45 秒</option><option value="60">1 分鐘</option><option value="90">1 分半</option><option value="120">2 分鐘</option><option value="180">3 分鐘</option><option value="300">5 分鐘</option></select></label></div><button type="button" class="primary" id="blitzBtn">開始</button></div>
     <div class="panel"><div><h3>錯題本</h3><p id="hMis">答錯過的和弦會存在這裡，答對就消掉。</p></div><button type="button" id="misBtn">複習</button></div>
@@ -377,6 +395,40 @@ button.tgl[aria-pressed=true]{background:#3a3214;color:var(--accent);box-shadow:
 </section>
 
 <!-- 結算 -->
+<section id="teach" class="hidden">
+  <div class="pbar">
+    <button type="button" id="tBack" aria-label="回地圖">← 地圖</button>
+    <div class="ptitle"><b>教學模式</b><span>每個級數離上一個和弦最近的按法</span></div>
+    <div class="pscore"><span id="tCount">1/1</span><small>步</small></div>
+  </div>
+  <div class="ttabs"><button type="button" class="tgl" id="tTabSong" aria-pressed="true">跟著敬拜歌學</button><button type="button" class="tgl" id="tTabPos" aria-pressed="false">一個把位的六個級數</button></div>
+  <div class="panel dset">
+    <label class="fld tsong">歌曲<select id="tSong"></select></label>
+    <label class="fld tsong">段落<select id="tSec"></select></label>
+    <label class="fld">調<select id="tKey"></select></label>
+    <label class="fld">弦組<select id="tSet"><option value="321">第 1–3 弦</option><option value="432">第 2–4 弦</option></select></label>
+    <label class="fld">從哪裡開始<select id="tStart"></select></label>
+    <label class="fld">和弦顯示<select class="dispSel"><option value="both">和弦＋級數</option><option value="chord">只顯示和弦</option><option value="deg">只顯示級數</option></select></label>
+  </div>
+  <div class="tinfo" id="tInfo"></div>
+  <div class="tstrip" id="tStrip"></div>
+  <div class="dmain">
+    <div><div class="pc" id="tChord"></div><div class="pd" id="tDesc"></div></div>
+    <div class="dnext"><small>下一個</small><b id="tNext"></b><span id="tNextDeg"></span></div>
+  </div>
+  <div class="boardwrap" id="tBoard"></div>
+  <div class="blegend"><span><i style="background:var(--r)"></i>實心：這一個和弦（R 根音、3、5）</span><span><i style="border:2px dashed #b9bfdf"></i>虛線：上一個</span><span><i style="border:2.5px solid var(--accent)"></i>橘圈：不用動的手指</span></div>
+  <div class="tools">
+    <button type="button" id="tPrev">← 上一個</button>
+    <button type="button" class="primary" id="tFwd">下一個 →</button>
+    <button type="button" id="tPlay">聽這次的換法</button>
+    <button type="button" class="tgl" id="tAuto" aria-pressed="false">自動播放</button>
+    <button type="button" id="tDrill">用這段去練習</button>
+  </div>
+  <div class="panel tmove" id="tMove"></div>
+  <p class="howto">鍵盤可以按 ← → 換上一個、下一個。和弦進行參考公開的和弦譜，只列和弦不列歌詞；slash 和弦（例如 D/F♯）和 sus 和弦都用原本的三和弦表示。</p>
+</section>
+
 <section id="result" class="hidden">
   <div class="res">
     <h2 id="rTitle"></h2>
@@ -555,7 +607,7 @@ function isVertical(el){return (el||$('board')).clientWidth<600&&window.innerWid
 
 /* ---------- 遊戲狀態 ---------- */
 let G=null,raf=0;
-function show(id){['home','play','result','drill'].forEach(x=>$(x).classList.toggle('hidden',x!==id));window.scrollTo(0,0);}
+function show(id){if(id!=='teach'&&typeof tAutoStop==='function')tAutoStop();['home','play','result','drill','teach'].forEach(x=>$(x).classList.toggle('hidden',x!==id));window.scrollTo(0,0);}
 function startLevel(L,mode){
   G={L:L,mode:mode||'level',key:mode==='blitz'||!L?'G':(L.key||'G'),qi:0,total:L&&L.type==='name'?10:L?8:10,score:0,combo:0,maxCombo:0,correct:0,partials:0,wrongAtt:0,hints:0,times:[],miss:[],q:null,locked:false,played:[],lastKey:''};
   if(G.mode==='blitz'){G.total=Infinity;G.endAt=0;G.sec=S.blitzSec||60;G.pool=KG;G.sets=blitzSets();}
@@ -836,13 +888,16 @@ async function listDevs(){try{const ds=(await navigator.mediaDevices.enumerateDe
   $('micDev').innerHTML='<option value="">預設輸入</option>'+ds.map((d,i)=>'<option value="'+d.deviceId.replace(/"/g,'')+'"'+(d.deviceId===S.micDev?' selected':'')+'>'+(d.label||('輸入裝置 '+(i+1))).replace(/[<&]/g,'')+'</option>').join('');}catch(e){}}
 
 /* ---------- 換和弦練習 ---------- */
-const DK={G:['G','Am','Bm','C','D','Em'],C:['C','Dm','Em','F','G','Am'],D:['D','Em','F♯m','G','A','Bm'],A:['A','Bm','C♯m','D','E','F♯m'],E:['E','F♯m','G♯m','A','B','C♯m'],F:['F','Gm','Am','B♭','C','Dm']};
+const KEY12=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+function keyChords(k){const L='CDEFGAB',r0=parse(k).root,li=L.indexOf(k[0]),st=[0,2,4,5,7,9],qq=['','m','m','','','m'];
+  return st.map((x,i)=>{const lt=L[(li+i)%7],a=mod(r0+x-LETTER[lt]);return lt+(a===1?'♯':a===11?'♭':'')+qq[i];});}
+const DK={};KEY12.forEach(k=>DK[k]=keyChords(k));
 const DP=[['1–5–6–4',[1,5,6,4]],['1–4–1–5',[1,4,1,5]],['6–4–1–5',[6,4,1,5]],['4–1–5–6',[4,1,5,6]],['1–6–4–5',[1,6,4,5]],['1–4–6–5',[1,4,6,5]],['4–5–3–6',[4,5,3,6]],['2–5–1',[2,5,1]],
   ['1 ↔ 4 來回',[1,4]],['1 ↔ 5 來回',[1,5]],['4 ↔ 5 來回',[4,5]],['6 ↔ 4 來回',[6,4]],['隨機：調裡六個和弦',null]];
 let D=null,draf=0;
 function dSet(){return Object.assign({key:'G',sk:'321',prog:0,mode:'free',bpm:70,beats:4,show:true,near:true,pair:null},S.dset||{});}
 function dChord(deg){return parse(DK[D.key][deg-1]);}
-function dSeq(st){if(st.prog==='pair'&&st.pair)return st.pair.slice();const p=DP[+st.prog];return p&&p[1]?p[1].slice():null;}
+function dSeq(st){if(st.prog==='pair'&&st.pair)return st.pair.slice();if(st.prog==='song'){const so=SONGS.find(x=>x.id===st.song),sc=so&&so.secs[st.sec];if(sc){const q=sc[1].slice();if(q.length>2&&q[q.length-1]===q[0])q.pop();return q;}}const p=DP[+st.prog];return p&&p[1]?p[1].slice():null;}
 function drillOpen(){show('drill');const st=dSet();
   $('dKey').innerHTML=Object.keys(DK).map(k=>'<option value="'+k+'"'+(k===st.key?' selected':'')+'>'+k+' 大調（'+DK[k].join(' ')+'）</option>').join('');
   $('dSet').value=st.sk;$('dMode').value=st.mode;$('dBpm').value=st.bpm;$('dBeats').value=String(st.beats);
@@ -850,12 +905,13 @@ function drillOpen(){show('drill');const st=dSet();
 function dProgOpts(st){const kk=DK[st.key]||DK.G,m=DISP();
   const lab=p=>{if(!p[1]||m==='deg')return p[0];const ch=p[1].map(d=>kk[d-1]);if(m==='both')return p[0]+'（'+ch.join(' ')+'）';return p[0].includes('來回')?ch.join(' ↔ ')+' 來回':ch.join(' – ');};
   let h=DP.map((p,i)=>'<option value="'+i+'">'+lab(p)+'</option>').join('');
+  if(st.prog==='song'){const so=SONGS.find(x=>x.id===st.song),sc=so&&so.secs[st.sec];if(sc)h+='<option value="song">這首歌：'+so.t+' · '+sc[0]+'</option>';}
   if(st.pair){const k=DK[st.key];h+='<option value="pair">只練：'+fmtT(k[st.pair[0]-1],st.pair[0])+' ↔ '+fmtT(k[st.pair[1]-1],st.pair[1])+'</option>';}
   $('dProg').innerHTML=h;$('dProg').value=String(st.prog);}
-function dSave(){const st=dSet();st.key=$('dKey').value;st.sk=$('dSet').value;st.prog=$('dProg').value==='pair'?'pair':+$('dProg').value;st.mode=$('dMode').value;
+function dSave(){const st=dSet();st.key=$('dKey').value;st.sk=$('dSet').value;st.prog=$('dProg').value==='pair'?'pair':$('dProg').value==='song'?'song':+$('dProg').value;st.mode=$('dMode').value;
   st.bpm=Math.min(160,Math.max(40,Math.round(+$('dBpm').value)||70));$('dBpm').value=st.bpm;st.beats=+$('dBeats').value;
   st.show=$('dShow').getAttribute('aria-pressed')==='true';st.near=$('dNear').getAttribute('aria-pressed')==='true';
-  if(st.prog==='pair'&&!st.pair)st.prog=0;S.dset=st;save();}
+  if(st.prog==='pair'&&!st.pair)st.prog=0;if(st.prog==='song'&&!SONGS.find(x=>x.id===st.song))st.prog=0;S.dset=st;save();}
 function dStop(){if(!D)return;D.running=false;clearInterval(D.timer);cancelAnimationFrame(draf);}
 function dSession(){dStop();const st=dSet();
   D=Object.assign({},st,{seq:dSeq(st),pos:0,rdeg:1,prevF:null,prevSk:null,nextSk:null,prevChord:null,n:0,times:[],streak:0,best:0,onTime:0,total:0,running:false,k:-1,sel:{},lock:false,flash:false});
@@ -947,6 +1003,127 @@ $('monVol').addEventListener('input',function(){S.mon.vol=+this.value;if(MON.g)M
 $('micDev').addEventListener('change',async function(){S.micDev=this.value;save();if(MIC.on){micStop();await micStart();}});
 $('micBtn3').addEventListener('click',()=>{MIC.on?micStop():micStart();});
 $('drillBtn').addEventListener('click',drillOpen);
+/* ---------- 教學模式 ---------- */
+/* 和弦進行參考公開和弦譜（只取和弦，不含歌詞）；slash/sus 和弦以原本的三和弦表示 */
+const SONGS=[
+ {id:'10k',t:'10,000 Reasons',zh:'一萬個理由',a:'Matt Redman',key:'G',secs:[['主歌',[4,1,5,6,4,1,5,6,4,1,5,6,4,1,5,1]],['副歌',[4,1,5,6,4,1,5,4,6,4,5,6,4,5,1]]]},
+ {id:'hiatw',t:'Here I Am to Worship',zh:'我來敬拜祢',a:'Tim Hughes',key:'E',secs:[['主歌',[1,5,2,4,1,5,4]],['副歌',[1,5,1,4,1,5,1,4]],['橋段',[5,1,4]]]},
+ {id:'hgiog',t:'How Great Is Our God',zh:'我神真偉大',a:'Chris Tomlin',key:'D♭',secs:[['主歌',[1,6,4]],['副歌',[1,6,4,5,1]]]},
+ {id:'agmcag',t:'Amazing Grace (My Chains Are Gone)',a:'Chris Tomlin',key:'G',secs:[['主歌',[1,4,1,5,1,4,1,5,1]],['副歌',[4,1,4,1,4,6,5,1]]]},
+ {id:'oceans',t:'Oceans (Where Feet May Fail)',a:'Hillsong UNITED',key:'D',secs:[['主歌',[6,5,1,5,4]],['副歌',[4,1,5,4,1,5,4,1,5,4,6]],['橋段',[6,4,1,5]]]},
+ {id:'wabn',t:'What a Beautiful Name',a:'Hillsong Worship',key:'D',secs:[['主歌',[1,4,6,5,6,5,1,4,6,5]],['副歌',[1,5,6,5,4,1,5,6,5,4]]]},
+ {id:'bml',t:'Build My Life',a:'Housefires',key:'G',secs:[['主歌',[1,4]],['副歌',[4,2,1,6,4,2,1,6]],['橋段',[4,5,6,1]]]},
+ {id:'wm',t:'Way Maker',a:'Leeland（原唱 Sinach）',key:'E',secs:[['主歌／副歌',[4,1,5,6]]]},
+ {id:'gog',t:'Goodness of God',a:'Bethel Music',key:'A♭',secs:[['主歌',[1,4,1,5,6,4,5,6,4,1,5,6,4,5,1]],['副歌',[4,1,4,1,5,4,1,5,6,4,5,1]],['橋段',[1,4,5,1]]]},
+ {id:'ejzl',t:'恩典之路',a:'讚美之泉',key:'D',ref:true,secs:[['主歌／副歌',[1,5,6,1,4,1,2,5]],['副歌結尾',[1,5,6,1,4,1,2,4,5,1]]]},
+ {id:'dswnk',t:'大山為我挪開',a:'讚美之泉',key:'C',ref:true,secs:[['主歌',[1,5,6,3,4,1,2,5,1,5,6,3,4,1,4,5]],['副歌',[1,5,6,3,4,1,2,5,1,5,6,3,4,1,2,5,1]],['橋段',[6,5,1,4,6,5,1,4,5]]]}
+];
+const FLN=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+function noteNm(pc,key){return (key.indexOf('♭')>=0||key==='F'?FLN:SH)[mod(pc)];}
+let TC=null,tTimer=0;
+function tState(){const d={tab:'song',song:'10k',sec:0,key:null,sk:'321',start:null,i:0};const t=Object.assign(d,S.teach||{});
+  if(!SONGS.find(x=>x.id===t.song))t.song='10k';const so=SONGS.find(x=>x.id===t.song);if(!so.secs[t.sec])t.sec=0;if(!t.key||!DK[t.key])t.key=so.key;if(!SETS[t.sk])t.sk='321';return t;}
+function tSave(){S.teach={tab:TC.tab,song:TC.song,sec:TC.sec,key:TC.key,sk:TC.sk,start:TC.start,i:TC.i};save();}
+function tSong(){return SONGS.find(x=>x.id===TC.song);}
+function tDegs(){return TC.tab==='song'?tSong().secs[TC.sec][1]:[1,2,3,4,5,6];}
+function tStarts(){const kc=DK[TC.key],c=parse(kc[tDegs()[0]-1]);return voicings(c,TC.sk).slice().sort((a,b)=>a.lo-b.lo||Math.max(...a.f)-Math.max(...b.f));}
+function tDefStart(){const kc=DK[TC.key],c=parse(kc[tDegs()[0]-1]),f=startF(c,TC.sk),vs=tStarts();const i=vs.findIndex(v=>v.f.join()===f.join());return i<0?0:i;}
+/* 算出每一步最靠近的按法 */
+function tChain(){const kc=DK[TC.key],degs=tDegs(),vs=tStarts();if(TC.start==null||!vs[TC.start])TC.start=tDefStart();
+  const f0=vs[TC.start].f,steps=[];
+  const cs=degs.map(d=>parse(kc[d-1])),path=TC.tab==='song'?tPath(cs,TC.sk,f0):null;
+  degs.forEach((d,i)=>{const c=cs[i];
+    if(i===0){steps.push({d:d,c:c,f:f0,prev:null,ties:1});return;}
+    const pv=TC.tab==='song'?steps[i-1]:steps[0],ni=nearInfo(c,TC.sk,{f:pv.f,sk:TC.sk}),f=path?path[i]:ni.near[0].f,dd=dist(f,pv.f);
+    steps.push({d:d,c:c,f:f,prev:pv,ties:ni.near.length,dist:dd,best:ni.best,nf:ni.near[0].f});});
+  return steps;}
+/* 整段一起看：起點固定，找總移動最少的走法；同分時每一步盡量選最近的 */
+function tPath(cs,sk,f0){let L=[{f:f0,c:0,b:-1,g:0}];const layers=[L];
+  for(let i=1;i<cs.length;i++){const vs=voicings(cs[i],sk),N=vs.map(v=>{let best=null;L.forEach((u,j)=>{const d=dist(u.f,v.f),c=u.c+d;if(!best||c<best.c||(c===best.c&&d<best.d))best={c:c,d:d,b:j};});return {f:v.f,c:best.c,b:best.b,d:best.d};});
+    layers.push(N);L=N;}
+  let k=0;L.forEach((v,j)=>{if(v.c<L[k].c||(v.c===L[k].c&&Math.abs(avgF(v.f)-avgF(f0))<Math.abs(avgF(L[k].f)-avgF(f0))))k=j;});
+  const out=[];for(let i=layers.length-1;i>=0;i--){const v=layers[i][k];out.unshift(v.f);k=v.b;}return out;}
+function tLabel(c,d,suf){return fmtH(c.name,d,suf);}
+function miniSVG(st){const set=SETS[TC.sk],ord=set.map((s,i)=>({s:s,f:st.f[i],i:i})).sort((a,b)=>a.s-b.s);
+  const fr=st.f.filter(x=>x>0),lo=fr.length?Math.min(...fr):1,base=Math.min(10,Math.max(0,Math.min(lo-1,Math.max(...st.f)-4))),X0=22,FW=19,ys=[10,24,38],h=[];
+  h.push('<rect x="'+X0+'" y="4" width="'+(5*FW)+'" height="40" rx="3" fill="var(--wood)"/>');
+  for(let k=0;k<=5;k++){const x=X0+k*FW;h.push('<line x1="'+x+'" y1="4" x2="'+x+'" y2="44" stroke="var(--fret)" stroke-width="'+(k===0&&base===0?4:1.5)+'"/>');
+    if(k<5)h.push('<text x="'+(x+FW/2)+'" y="56" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="var(--mono)">'+(base+k+1)+'</text>');}
+  ord.forEach((o,j)=>{h.push('<line x1="8" y1="'+ys[j]+'" x2="'+(X0+5*FW)+'" y2="'+ys[j]+'" stroke="var(--string)" stroke-width="1.2"/>');
+    h.push('<text x="2" y="'+(ys[j]+3)+'" font-size="8" fill="var(--accent)" font-family="var(--mono)" font-weight="700">'+o.s+'</text>');});
+  ord.forEach((o,j)=>{const x=o.f===0?X0-8:X0+(o.f-base-0.5)*FW,y=ys[j],l=label(st.c,o.s,o.f)||'',keep=st.prev&&st.prev.f[o.i]===o.f;
+    if(keep)h.push('<circle cx="'+x+'" cy="'+y+'" r="9.5" fill="none" stroke="var(--accent)" stroke-width="2"/>');
+    h.push('<circle cx="'+x+'" cy="'+y+'" r="6.8" style="fill:'+degCol(l)+'" stroke="#fff" stroke-width="1"/><text x="'+x+'" y="'+(y+3)+'" text-anchor="middle" font-size="7.5" font-weight="900" fill="#10132a">'+l+'</text>');});
+  return '<svg viewBox="0 0 120 60" aria-hidden="true">'+h.join('')+'</svg>';}
+function tMoveHTML(st){const set=SETS[TC.sk],pv=st.prev,key=TC.key;
+  const rows=set.map((s,i)=>({s:s,i:i})).sort((a,b)=>a.s-b.s).map(o=>{const f=st.f[o.i],l=label(st.c,o.s,f),nm=noteNm(OPEN[o.s]+f,key);
+    if(!pv)return '<tr><td>第 '+o.s+' 弦</td><td>—</td><td>第 '+f+' 格</td><td>—</td><td>'+nm+' · '+l+'</td></tr>';
+    const a=pv.f[o.i],dd=f-a,mv=dd===0?'不用動':(dd>0?'往高把位 '+dd+' 格':'往低把位 '+(-dd)+' 格');
+    return '<tr><td>第 '+o.s+' 弦</td><td>第 '+a+' 格</td><td>第 '+f+' 格</td><td'+(dd===0?' class="same"':'')+'>'+mv+'</td><td>'+nm+' · '+l+'</td></tr>';}).join('');
+  let sum;
+  if(!pv){const lo=Math.min(...st.f),hi=Math.max(...st.f);sum='先按好 '+fmtT(st.c.name,st.d)+'：在第 '+lo+(hi>lo?'–'+hi:'')+' 格。後面每一個和弦都從前一個換過去，找手指移動最少的按法。';}
+  else{const same=st.f.filter((f,i)=>pv.f[i]===f).length,moves=st.f.map((f,i)=>Math.abs(f-pv.f[i])).filter(x=>x>0);
+    sum='從 '+fmtT(pv.c.name,pv.d)+' 換到 '+fmtT(st.c.name,st.d)+'：'+(same?same+' 根手指不用動，':'')+(moves.length?(same?'另外 ':'')+moves.length+' 根'+(same?'':'手指')+'各移 '+moves.join('、')+' 格，':'')+'總共移動 '+st.dist+' 格。';}
+  let tie='';
+  if(st.prev&&st.dist>st.best){const lo=Math.min(...st.nf),hi=Math.max(...st.nf);tie='<p class="note">單看這一步，最近的是第 '+lo+(hi>lo?'–'+hi:'')+' 格那個按法（只要 '+st.best+' 格）。但選它之後，後面的和弦會被擠到琴頸邊緣、要跳很遠，所以這裡多走 '+(st.dist-st.best)+' 格，整段加起來移動最少。</p>';}
+  else if(st.prev&&st.ties>1)tie='<p class="note">另外還有 '+(st.ties-1)+' 個一樣近的按法，這裡選讓整段走起來最順的那個。</p>';
+  return '<p class="sum">'+sum+'</p><table><thead><tr><th>弦</th><th>上一個</th><th>這一個</th><th>手指怎麼動</th><th>音</th></tr></thead><tbody>'+rows+'</tbody></table>'+tie;}
+function tOpts(){const so=tSong();
+  $('tSong').innerHTML=SONGS.map(x=>'<option value="'+x.id+'">'+x.t+(x.zh?'（'+x.zh+'）':'')+'</option>').join('');$('tSong').value=TC.song;
+  $('tSec').innerHTML=so.secs.map((x,i)=>'<option value="'+i+'">'+x[0]+'</option>').join('');$('tSec').value=String(TC.sec);
+  $('tKey').innerHTML=KEY12.map(k=>'<option value="'+k+'">'+k+' 大調'+(TC.tab==='song'&&k===so.key?'（'+(so.ref?'參考譜的調':'原曲調')+'）':'')+'</option>').join('');$('tKey').value=TC.key;
+  $('tSet').value=TC.sk;
+  const vs=tStarts(),c0=parse(DK[TC.key][tDegs()[0]-1]),di=tDefStart();if(TC.start==null||!vs[TC.start])TC.start=di;
+  $('tStart').innerHTML=vs.map((v,i)=>{const lo=Math.min(...v.f),hi=Math.max(...v.f);return '<option value="'+i+'">'+(TC.tab==='song'?'':'1 級 ')+c0.name+' 在第 '+lo+(hi>lo?'–'+hi:'')+' 格'+(i===di?'（建議）':'')+'</option>';}).join('');$('tStart').value=String(TC.start);
+  document.querySelectorAll('#teach .tsong').forEach(e=>e.classList.toggle('hidden',TC.tab!=='song'));
+  $('tTabSong').setAttribute('aria-pressed',TC.tab==='song');$('tTabPos').setAttribute('aria-pressed',TC.tab==='pos');}
+function tRender(){if(!TC)return;const steps=tChain();if(TC.i>=steps.length)TC.i=steps.length-1;if(TC.i<0)TC.i=0;const st=steps[TC.i],set=SETS[TC.sk],m=DISP();
+  TC.steps=steps;
+  if(TC.tab==='song'){const so=tSong(),kc=DK[TC.key];
+    $('tInfo').innerHTML='<b>'+so.t+'</b>'+(so.zh?'（'+so.zh+'）':'')+' · '+so.a+' · '+(so.ref?'參考譜在 '+so.key+' 調':'原曲 '+so.key+' 調')+'，現在用 '+TC.key+' 調<br>'+so.secs[TC.sec][0]+'：'+tDegs().map(d=>m==='chord'?kc[d-1]:m==='deg'?d:d+' '+kc[d-1]).join(' → ');}
+  else{const all=[].concat(...steps.map(x=>x.f)),lo=Math.min(...all),hi=Math.max(...all);
+    $('tInfo').innerHTML='<b>'+TC.key+' 調的 1–6 級</b>，全部從 '+(m==='deg'?'1 級':m==='chord'?steps[0].c.name:'1 級 '+steps[0].c.name)+' 找最近的按法：手留在第 '+lo+'–'+hi+' 格附近就找得到。換「從哪裡開始」可以看別的把位。';}
+  $('tStrip').innerHTML=steps.map((x,i)=>'<button type="button" class="tmini'+(i===TC.i?' cur':'')+'" data-i="'+i+'" aria-label="第 '+(i+1)+' 個：'+fmtT(x.c.name,x.d)+'">'+miniSVG(x)+'<span class="cap">'+tLabel(x.c,x.d)+'</span></button>').join('');
+  document.querySelectorAll('#tStrip .tmini').forEach(b=>b.addEventListener('click',()=>{TC.i=+b.dataset.i;tSave();tRender();tPlayStep();}));
+  $('tChord').innerHTML=tLabel(st.c,st.d,1);
+  $('tDesc').innerHTML='<b>'+TC.key+' 調 · '+SETN[TC.sk]+'</b> · '+(st.prev?'從 '+tLabel(st.prev.c,st.prev.d,1)+' 換過來':TC.tab==='song'?'第一個和弦':'1 級是起點，其他級數都從這裡換過去');
+  const nx=TC.tab==='song'?steps[TC.i+1]:null;
+  if(TC.tab==='song'){$('tNext').innerHTML=nx?(m==='deg'?nx.d:nx.c.name):'—';$('tNextDeg').textContent=nx?(m==='both'?nx.d+' 級':m==='deg'?'級':''):'段落結束';}
+  else{$('tNext').textContent='1';$('tNextDeg').textContent='每個都從 1 級換';}
+  $('tCount').textContent=(TC.i+1)+'/'+steps.length;
+  const marks=[];
+  if(st.prev)st.prev.f.forEach((f,i)=>marks.push({s:set[i],f:f,cls:'ghost',t:label(st.prev.c,set[i],f)}));
+  st.f.forEach((f,i)=>{const l=label(st.c,set[i],f);marks.push({s:set[i],f:f,cls:'tgt',t:l,col:degCol(l),keep:!!(st.prev&&st.prev.f[i]===f)});});
+  $('tBoard').innerHTML=boardSVG({vertical:isVertical($('tBoard')),active:set,marks:marks,click:false,aria:'教學模式的指板'});
+  $('tMove').innerHTML=tMoveHTML(st);
+  $('tPrev').disabled=TC.i===0;
+  $('tFwd').textContent=TC.i>=steps.length-1?(TC.tab==='song'?'回到第一個':'回到 1 級'):'下一個 →';
+  $('tDrill').textContent=TC.tab==='song'?'用這段去練習':(st.d===1?'先選一個級數再去練':'去練 1 ↔ '+st.d+' 級來回');$('tDrill').disabled=TC.tab==='pos'&&st.d===1;}
+function tPlayStep(){if(!TC||!TC.steps)return;const st=TC.steps[TC.i];if(!st)return;strum(midis(TC.sk,st.f),0,1.3,0.12);}
+function tAutoStop(){clearInterval(tTimer);tTimer=0;const b=$('tAuto');if(b){b.setAttribute('aria-pressed','false');b.textContent='自動播放';}}
+function teachOpen(){TC=tState();show('teach');syncDisp();tOpts();tRender();}
+function tReset(keepKey){TC.i=0;TC.start=null;if(!keepKey&&TC.tab==='song')TC.key=tSong().key;tOpts();tSave();tRender();}
+$('teachBtn').addEventListener('click',teachOpen);
+$('tBack').addEventListener('click',()=>{tAutoStop();renderHome();show('home');});
+$('tTabSong').addEventListener('click',()=>{if(TC.tab==='song')return;tAutoStop();TC.tab='song';tReset(true);});
+$('tTabPos').addEventListener('click',()=>{if(TC.tab==='pos')return;tAutoStop();TC.tab='pos';tReset(true);});
+$('tSong').addEventListener('change',()=>{tAutoStop();TC.song=$('tSong').value;TC.sec=0;tReset(false);});
+$('tSec').addEventListener('change',()=>{tAutoStop();TC.sec=+$('tSec').value;tReset(true);});
+$('tKey').addEventListener('change',()=>{TC.key=$('tKey').value;tReset(true);});
+$('tSet').addEventListener('change',()=>{TC.sk=$('tSet').value;tReset(true);});
+$('tStart').addEventListener('change',()=>{TC.start=+$('tStart').value;TC.i=0;tSave();tRender();});
+function tStep(n){if(!TC||!TC.steps)return;const L=TC.steps.length;TC.i=(TC.i+n+L)%L;tSave();tRender();tPlayStep();}
+$('tPrev').addEventListener('click',()=>{tAutoStop();if(TC.i>0)tStep(-1);});
+$('tFwd').addEventListener('click',()=>{tAutoStop();tStep(1);});
+$('tPlay').addEventListener('click',()=>{const st=TC&&TC.steps&&TC.steps[TC.i];if(!st)return;if(st.prev){strum(midis(TC.sk,st.prev.f),0,1.1,0.12);strum(midis(TC.sk,st.f),1.1,1.4,0.12);}else tPlayStep();});
+$('tAuto').addEventListener('click',function(){if(tTimer){tAutoStop();return;}this.setAttribute('aria-pressed','true');this.textContent='停止播放';tPlayStep();tTimer=setInterval(()=>{if($('teach').classList.contains('hidden')){tAutoStop();return;}tStep(1);},1800);});
+$('tDrill').addEventListener('click',()=>{tAutoStop();const st=dSet(),cur=TC.steps&&TC.steps[TC.i];st.key=TC.key;st.sk=TC.sk;
+  if(TC.tab==='song'){st.prog='song';st.song=TC.song;st.sec=TC.sec;}else{if(!cur||cur.d===1)return;st.prog='pair';st.pair=[1,cur.d];}
+  S.dset=st;save();drillOpen();});
+document.addEventListener('keydown',e=>{if($('teach').classList.contains('hidden')||!TC)return;if(e.target&&/^(SELECT|INPUT)$/.test(e.target.tagName))return;
+  if(e.key==='ArrowRight'){e.preventDefault();tAutoStop();tStep(1);}else if(e.key==='ArrowLeft'){e.preventDefault();tAutoStop();if(TC.i>0)tStep(-1);}});
+window.addEventListener('resize',()=>{if(TC&&!$('teach').classList.contains('hidden'))tRender();});
+
 $('dBack').addEventListener('click',()=>{dStop();renderHome();show('home');});
 ['dKey','dSet','dProg','dMode','dBeats','dBpm'].forEach(id=>$(id).addEventListener('change',()=>{const before=dSet().key;dSave();if(id==='dKey'&&before!==$('dKey').value){const st=dSet();st.pair=null;if(st.prog==='pair')st.prog=0;S.dset=st;save();dProgOpts(st);}dSession();}));
 ['dShow','dNear'].forEach(id=>$(id).addEventListener('click',function(){this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true');dSave();if(D){D.show=dSet().show;D.near=dSet().near;dRender();}}));
@@ -965,7 +1142,8 @@ $('misBtn').addEventListener('click',()=>startLevel(null,'mis'));
 function syncDisp(){document.querySelectorAll('.dispSel').forEach(x=>x.value=DISP());}
 function refreshDisp(){syncDisp();renderHome();
   if(G&&G.q&&!$('play').classList.contains('hidden')){qHead();renderSeq();document.querySelectorAll('#opts button').forEach((b,i)=>{b.innerHTML='<kbd>'+(i+1)+'</kbd>'+cdH(b.dataset.v,G.q.key);});}
-  if(D&&!$('drill').classList.contains('hidden')){dProgOpts(dSet());dRender();dStats();}}
+  if(D&&!$('drill').classList.contains('hidden')){dProgOpts(dSet());dRender();dStats();}
+  if(TC&&!$('teach').classList.contains('hidden')){tOpts();tRender();}}
 document.querySelectorAll('.dispSel').forEach(x=>x.addEventListener('change',()=>{S.disp=x.value;save();refreshDisp();}));
 $('soundBtn').addEventListener('click',()=>{S.sound=!S.sound;save();renderHome();});
 let resetArm=0;$('resetBtn').addEventListener('click',function(){if(Date.now()-resetArm<4000){S={ver:2,xp:0,stars:{},best:{},days:{},ach:{},blitz:0,blitzBest:{},blitzSec:S.blitzSec||60,mis:{},fixed:0,sound:S.sound,pairs:{},drillN:0,dset:S.dset,mon:S.mon,micDev:S.micDev};save();renderHome();this.textContent='已清除';resetArm=0;setTimeout(()=>{this.textContent='清除所有進度';},2000);}
