@@ -297,7 +297,7 @@ button.tgl[aria-pressed=true]{background:#3a3214;color:var(--accent);box-shadow:
     <div class="panel stat"><svg class="ring" viewBox="0 0 54 54" id="hRing" aria-hidden="true"></svg><div><span class="big" id="hToday">0</span><small>今天答對 / 30</small></div></div>
   </div>
   <div class="quick">
-    <div class="panel"><div><h3>級數按法表</h3><p>12 個調、第 1–3 弦和第 2–4 弦，每個級數在指板上的所有三和弦按法一次看完。點一個按法，其他級數離它最近的位置會標出來。</p></div><button type="button" class="primary" id="chartBtn">打開表</button></div>
+    <div class="panel"><div><h3>級數按法表</h3><p>只看級數和按法：12 個調、第 1–3 弦和第 2–4 弦，每個級數在指板上的所有按法一次看完。點一個按法，其他級數離它最近的位置會標出來。</p></div><button type="button" class="primary" id="chartBtn">打開表</button></div>
     <div class="panel"><div><h3>教學模式</h3><p>看每個級數離上一個和弦最近的按法，跟著真實敬拜歌的和弦進行一步一步走，12 個調都可以換。</p></div><button type="button" class="primary" id="teachBtn">開始看</button></div>
     <div class="panel"><div><h3>換和弦練習</h3><p id="hDrill">選一個調和一組進行，練到換和弦不用想。可以用吉他彈。</p></div><button type="button" class="primary" id="drillBtn">開始練</button></div>
     <div class="panel"><div><h3>限時衝刺</h3><p id="hBlitz">G 調六個和弦連續換，看時間內能換對幾次。</p><label class="tsel">時間<select id="blitzSec"><option value="30">30 秒</option><option value="45">45 秒</option><option value="60">1 分鐘</option><option value="90">1 分半</option><option value="120">2 分鐘</option><option value="180">3 分鐘</option><option value="300">5 分鐘</option></select></label></div><button type="button" class="primary" id="blitzBtn">開始</button></div>
@@ -451,10 +451,8 @@ button.tgl[aria-pressed=true]{background:#3a3214;color:var(--accent);box-shadow:
   <div class="panel dset">
     <label class="fld">調<select id="cKey"></select></label>
     <label class="fld">弦組<select id="cSet"><option value="321">第 1–3 弦</option><option value="432">第 2–4 弦</option><option value="both">兩組都看</option></select></label>
-    <label class="fld">點上寫<select id="cLab"><option value="tone">R、3、5</option><option value="note">音名</option></select></label>
-    <label class="fld">和弦顯示<select class="dispSel"><option value="both">和弦＋級數</option><option value="chord">只顯示和弦</option><option value="deg">只顯示級數</option></select></label>
   </div>
-  <p class="tinfo">每一列是一個級數，左右對應指板上的格數；同一個框裡的三個點就是一個按法。上下對齊看，就知道在同一個把位裡每個級數按在哪裡。</p>
+  <p class="tinfo">每一列是一個級數，左右對應指板上的格數；同一個框裡的三個點就是一個按法，點上的 R、3、5 是根音、三度、五度（♭3 是小三度）。上下對齊看，就知道在同一個把位裡每個級數按在哪裡。</p>
   <div id="cTables"></div>
   <div class="panel tmove" id="cInfo"></div>
 </section>
@@ -1155,8 +1153,8 @@ document.addEventListener('keydown',e=>{if($('teach').classList.contains('hidden
 window.addEventListener('resize',()=>{if(TC&&!$('teach').classList.contains('hidden'))tRender();});
 /* ---------- 級數按法表 ---------- */
 let CT=null;
-function ctState(){const d={key:'G',set:'321',lab:'tone'};const t=Object.assign(d,S.chart||{});if(!DK[t.key])t.key='G';if(['321','432','both'].indexOf(t.set)<0)t.set='321';if(['tone','note'].indexOf(t.lab)<0)t.lab='tone';t.sel=null;return t;}
-function ctSave(){S.chart={key:CT.key,set:CT.set,lab:CT.lab};save();}
+function ctState(){const d={key:'G',set:'321',lab:'tone'};const t=Object.assign(d,S.chart||{});if(!DK[t.key])t.key='G';if(['321','432','both'].indexOf(t.set)<0)t.set='321';t.lab='tone';t.sel=null;return t;}
+function ctSave(){S.chart={key:CT.key,set:CT.set};save();}
 function ctRows(sk){const kc=DK[CT.key];return [1,2,3,4,5,6].map(d=>{const c=parse(kc[d-1]);return {d:d,c:c,vs:voicings(c,sk).slice().sort((a,b)=>a.lo-b.lo||Math.max(...a.f)-Math.max(...b.f))};});}
 const CX0=36,CFW=40,CW=CX0+15*CFW+6;
 const cfx=f=>f===0?CX0-15:CX0+(f-0.5)*CFW;
@@ -1168,9 +1166,9 @@ function ctRowSVG(sk,row,near){const set=SETS[sk],top=Math.min(...set),ys=s=>20+
   for(let f=0;f<=15;f++)h.push('<line x1="'+(CX0+f*CFW)+'" y1="10" x2="'+(CX0+f*CFW)+'" y2="68" stroke="var(--fret)" stroke-width="'+(f===0?4:1.4)+'" opacity="'+(f===0?1:.55)+'"/>');
   set.forEach(s=>h.push('<line x1="4" y1="'+ys(s)+'" x2="'+(CX0+15*CFW)+'" y2="'+ys(s)+'" stroke="var(--string)" stroke-width="1.2" opacity=".75"/><text x="2" y="'+(ys(s)-4)+'" font-size="8" fill="var(--muted)" font-family="var(--mono)">'+s+'</text>'));
   row.vs.forEach((v,i)=>{const xs=v.f.map(cfx),x0=Math.min(...xs)-13,x1=Math.max(...xs)+13,sel=CT.sel&&CT.sel.sk===sk&&CT.sel.d===row.d&&CT.sel.i===i,nr=near&&near[row.d]===i;
-    const lo=Math.min(...v.f),hi=Math.max(...v.f),nm=fmtT(row.c.name,row.d)+' 第 '+lo+(hi>lo?'–'+hi:'')+' 格';
+    const lo=Math.min(...v.f),hi=Math.max(...v.f),nm=row.d+' 級 第 '+lo+(hi>lo?'–'+hi:'')+' 格';
     let g='<g class="cv'+(sel?' sel':'')+(nr?' near':'')+'" role="button" tabindex="0" aria-pressed="'+(sel?'true':'false')+'" aria-label="'+nm+'" data-sk="'+sk+'" data-d="'+row.d+'" data-i="'+i+'"><rect x="'+x0+'" y="4" width="'+(x1-x0)+'" height="70" rx="12"/>';
-    set.forEach((s,j)=>{const f=v.f[j],x=cfx(f),y=ys(s),l=label(row.c,s,f),t=CT.lab==='note'?noteNm(OPEN[s]+f,CT.key):l;
+    set.forEach((s,j)=>{const f=v.f[j],x=cfx(f),y=ys(s),l=label(row.c,s,f),t=l;
       g+='<circle cx="'+x+'" cy="'+y+'" r="8.6" style="fill:'+degCol(l)+'" stroke="#0e1124" stroke-width="1"/><text x="'+x+'" y="'+(y+3.2)+'" text-anchor="middle" font-size="'+(t.length>2?7:8.5)+'" font-weight="800" fill="#10132a">'+t+'</text>';});
     h.push(g+'</g>');});
   return '<svg class="crow" viewBox="0 0 '+CW+' 78">'+h.join('')+'</svg>';}
@@ -1182,7 +1180,7 @@ function chartMark(){if(!CT)return;(CT.set==='both'?['321','432']:[CT.set]).forE
 function chartRender(){if(!CT)return;const sets=CT.set==='both'?['321','432']:[CT.set];let h='';
   sets.forEach(sk=>{const rows=ctRows(sk),near=ctNear(sk,rows);
     h+='<div class="ctab"><h3>'+SETN[sk]+'</h3><div class="cscroll"><div class="cgrid"><div class="clab"></div>'+ctRuler();
-    rows.forEach(r=>{h+='<div class="clab"><b>'+fmtH(r.c.name,r.d,1)+'</b><small>'+r.vs.length+' 個</small></div>'+ctRowSVG(sk,r,near);});
+    rows.forEach(r=>{h+='<div class="clab"><b>'+r.d+' 級</b><small>'+r.vs.length+' 個按法</small></div>'+ctRowSVG(sk,r,near);});
     h+='</div></div></div>';});
   $('cTables').innerHTML=h;$('cKeyShow').textContent=CT.key;
   document.querySelectorAll('#cTables .cv').forEach(g=>{const go=()=>{const sk=g.dataset.sk,d=+g.dataset.d,i=+g.dataset.i;
@@ -1192,18 +1190,17 @@ function chartRender(){if(!CT)return;const sets=CT.set==='both'?['321','432']:[C
   ctInfo();}
 function ctInfo(){const box=$('cInfo');if(!CT.sel){box.innerHTML='<p class="sum">點表上任何一個按法：會播放聲音，同一組弦上其他級數離它最近的按法會用綠框標出來，下面會列出每個要怎麼換。</p>';return;}
   const sk=CT.sel.sk,set=SETS[sk],rows=ctRows(sk),r=rows.find(x=>x.d===CT.sel.d),v=r.vs[CT.sel.i],lo=Math.min(...v.f),hi=Math.max(...v.f);
-  const tones=set.map((s,j)=>({s:s,f:v.f[j]})).sort((a,b)=>a.s-b.s).map(o=>'第 '+o.s+' 弦第 '+o.f+' 格（'+noteNm(OPEN[o.s]+o.f,CT.key)+' · '+label(r.c,o.s,o.f)+'）').join('、');
-  let t='<p class="sum"><b>'+fmtT(r.c.name,r.d)+'</b>，'+SETN[sk]+'，第 '+lo+(hi>lo?'–'+hi:'')+' 格：'+tones+'。</p><table><thead><tr><th>換到</th><th>最近的按法</th><th>不用動的手指</th><th>總共移動</th></tr></thead><tbody>';
+  const tones=set.map((s,j)=>({s:s,f:v.f[j]})).sort((a,b)=>a.s-b.s).map(o=>'第 '+o.s+' 弦第 '+o.f+' 格（'+label(r.c,o.s,o.f)+'）').join('、');
+  let t='<p class="sum"><b>'+r.d+' 級</b>，'+SETN[sk]+'，第 '+lo+(hi>lo?'–'+hi:'')+' 格：'+tones+'。</p><table><thead><tr><th>換到</th><th>最近的按法</th><th>不用動的手指</th><th>總共移動</th></tr></thead><tbody>';
   rows.forEach(x=>{if(x.d===r.d)return;const ni=nearInfo(x.c,sk,{f:v.f,sk:sk}),w=ni.near[0].f,a=Math.min(...w),b=Math.max(...w),same=w.filter((f,j)=>f===v.f[j]).length;
-    t+='<tr><td>'+fmtH(x.c.name,x.d)+'</td><td>第 '+a+(b>a?'–'+b:'')+' 格（'+set.map((s,j)=>({s:s,f:w[j]})).sort((p,q)=>p.s-q.s).map(o=>o.f).join('·')+'）</td><td'+(same?' class="same"':'')+'>'+same+' 根</td><td>'+ni.best+' 格</td></tr>';});
+    t+='<tr><td>'+x.d+' 級</td><td>第 '+a+(b>a?'–'+b:'')+' 格（'+set.map((s,j)=>({s:s,f:w[j]})).sort((p,q)=>p.s-q.s).map(o=>o.f).join('·')+'）</td><td'+(same?' class="same"':'')+'>'+same+' 根</td><td>'+ni.best+' 格</td></tr>';});
   box.innerHTML=t+'</tbody></table><p class="note">括號裡的格數由第 '+Math.min(...set)+' 弦往下列。這張表只列同一組弦，換弦組請看另一張表。</p>';}
 function chartOpen(){CT=ctState();show('chart');syncDisp();
-  $('cKey').innerHTML=KEY12.map(k=>'<option value="'+k+'">'+k+' 大調（'+DK[k].join(' ')+'）</option>').join('');$('cKey').value=CT.key;$('cSet').value=CT.set;$('cLab').value=CT.lab;chartRender();}
+  $('cKey').innerHTML=KEY12.map(k=>'<option value="'+k+'">'+k+' 調</option>').join('');$('cKey').value=CT.key;$('cSet').value=CT.set;chartRender();}
 $('chartBtn').addEventListener('click',chartOpen);
 $('cBack').addEventListener('click',()=>{renderHome();show('home');});
 $('cKey').addEventListener('change',()=>{CT.key=$('cKey').value;CT.sel=null;ctSave();chartRender();});
 $('cSet').addEventListener('change',()=>{CT.set=$('cSet').value;CT.sel=null;ctSave();chartRender();});
-$('cLab').addEventListener('change',()=>{CT.lab=$('cLab').value;ctSave();chartRender();});
 
 
 $('dBack').addEventListener('click',()=>{dStop();renderHome();show('home');});
@@ -1225,8 +1222,7 @@ function syncDisp(){document.querySelectorAll('.dispSel').forEach(x=>x.value=DIS
 function refreshDisp(){syncDisp();renderHome();
   if(G&&G.q&&!$('play').classList.contains('hidden')){qHead();renderSeq();document.querySelectorAll('#opts button').forEach((b,i)=>{b.innerHTML='<kbd>'+(i+1)+'</kbd>'+cdH(b.dataset.v,G.q.key);});}
   if(D&&!$('drill').classList.contains('hidden')){dProgOpts(dSet());dRender();dStats();}
-  if(TC&&!$('teach').classList.contains('hidden')){tOpts();tRender();}
-  if(CT&&!$('chart').classList.contains('hidden'))chartRender();}
+  if(TC&&!$('teach').classList.contains('hidden')){tOpts();tRender();}}
 document.querySelectorAll('.dispSel').forEach(x=>x.addEventListener('change',()=>{S.disp=x.value;save();refreshDisp();}));
 $('soundBtn').addEventListener('click',()=>{S.sound=!S.sound;save();renderHome();});
 let resetArm=0;$('resetBtn').addEventListener('click',function(){if(Date.now()-resetArm<4000){S={ver:2,xp:0,stars:{},best:{},days:{},ach:{},blitz:0,blitzBest:{},blitzSec:S.blitzSec||60,mis:{},fixed:0,sound:S.sound,pairs:{},drillN:0,dset:S.dset,mon:S.mon,micDev:S.micDev};save();renderHome();this.textContent='已清除';resetArm=0;setTimeout(()=>{this.textContent='清除所有進度';},2000);}
